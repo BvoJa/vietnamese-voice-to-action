@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nghe và gán nhãn ASR · 150 mẫu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#172333;font:16px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;padding:16px 24px;background:#fff;border-bottom:1px solid #dce2eb}
+h1{font-size:22px;margin:0 0 6px}p{margin:4px 0}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button,.import{font:inherit;border:1px solid #b8c5d6;border-radius:7px;background:#fff;padding:7px 12px;cursor:pointer}
+.primary{background:#1858b7;color:white;border-color:#1858b7}button:focus-visible,audio:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ec9e32;outline-offset:2px}
+#status{font-size:14px;color:#36516e}#status.error{color:#a22618;font-weight:600}main{max-width:1400px;margin:auto;padding:20px 24px}
+article{background:white;border:1px solid #dce2eb;border-radius:10px;padding:16px;margin-bottom:16px}article.done{border-left:5px solid #278259}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.sample{font-weight:650}.columns{display:grid;grid-template-columns:minmax(250px,.9fr) 1fr 1.2fr;gap:18px}
+audio{width:100%;max-width:390px}.caption{display:block;font-size:14px;font-weight:650;margin-bottom:6px}.asr{white-space:pre-wrap;background:#f0f4f9;border-radius:6px;padding:10px;margin:0}
+textarea{font:inherit;width:100%;min-height:130px;resize:vertical;padding:10px;border:1px solid #a8b9ce;border-radius:6px}small{color:#53667c}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+.rowhead label{white-space:nowrap}article[hidden]{display:none}#progress{font-weight:650}.copy{font-size:14px;padding:5px 9px;margin-top:7px}
+@media(max-width:850px){.columns{grid-template-columns:1fr}header,main{padding:14px}h1{font-size:20px}}
+</style>
+<header>
+<h1>Nghe audio, điền transcript của bạn</h1>
+<p>150 audio chính · Gipformer 1.5 full-data · Nhãn của bạn để trống, nằm cạnh bản ASR.</p>
+<div class="toolbar">
+<span id="progress" aria-live="polite"></span>
+<button id="export" class="primary">Xuất nhãn JSON</button>
+<button id="import-button">Nhập nhãn JSON</button><input id="import" type="file" accept=".json,application/json" hidden>
+<label><input id="pending" type="checkbox"> Chỉ hiện chưa nghe</label>
+</div>
+<p id="status" role="status">Đang mở dữ liệu…</p>
+</header>
+<main id="samples"></main>
+<script id="review-data" type="application/json">__REVIEW_DOCUMENT__</script>
+<script>
+'use strict';
+const original=JSON.parse(document.getElementById('review-data').textContent);
+let rows=original.rows.map(row=>({...row}));
+const key='lifemate-asr-review-v1:'+original.seed+':'+rows.map(row=>row.id+':'+row.audio_sha256+':'+row.asr_text).join('|');
+const status=document.getElementById('status');
+function message(text,error=false){status.textContent=text;status.classList.toggle('error',error);}
+function validateImport(value){
+  if(value.format!==original.format||value.seed!==original.seed||!Array.isArray(value.rows)||value.rows.length!==original.rows.length)throw Error('File không thuộc bộ 150 mẫu này.');
+  const source=new Map(original.rows.map(row=>[row.id,row])),seen=new Set();
+  const labels=new Map();
+  for(const row of value.rows){
+    const base=source.get(row.id);
+    if(!base||seen.has(row.id)||row.audio_sha256!==base.audio_sha256||row.asr_text!==base.asr_text||typeof row.human_text!=='string'||typeof row.reviewed!=='boolean')throw Error('ID, audio, transcript ASR hoặc kiểu nhãn không khớp.');
+    seen.add(row.id);labels.set(row.id,{human_text:row.human_text,reviewed:row.reviewed});
+  }
+  return original.rows.map(base=>({...base,...labels.get(base.id)}));
+}
+function snapshot(){return {format:original.format,seed:original.seed,exported_at:new Date().toISOString(),rows};}
+function save(){
+  try{localStorage.setItem(key,JSON.stringify(snapshot()));message('Đã lưu tạm trong trình duyệt. Hãy xuất JSON để giữ bản sao.');}
+  catch(error){message('Không lưu tạm được trong trình duyệt. Hãy bấm Xuất nhãn JSON trước khi đóng trang.',true);}
+}
+function refresh(){
+  document.getElementById('progress').textContent=rows.filter(row=>row.reviewed).length+'/'+rows.length+' đã nghe';
+  for(const row of rows){const card=document.getElementById('sample-'+row.id);card.classList.toggle('done',row.reviewed);card.hidden=document.getElementById('pending').checked&&row.reviewed;}
+}
+function render(){
+  const container=document.getElementById('samples');container.replaceChildren();
+  for(const row of rows){
+    const card=document.createElement('article');card.id='sample-'+row.id;
+    card.innerHTML='<div class="rowhead"><span class="sample"></span><label><input type="checkbox" class="reviewed"> Đã nghe</label></div><div class="columns"><div><span class="caption">Audio gốc</span><audio controls preload="none"></audio><br><small>Nghe lại tùy ý trước khi xác nhận.</small></div><div><span class="caption">Transcript model</span><p class="asr"></p><button class="copy">Chép bản ASR sang nhãn</button></div><div><label class="caption">Bạn nghe được<textarea spellcheck="false" placeholder="Gõ nguyên văn bạn nghe được…"></textarea></label></div></div>';
+    card.querySelector('.sample').textContent=row.index+'. '+row.id;
+    const player=card.querySelector('audio');player.src=row.audio;player.setAttribute('aria-label','Nghe '+row.id);
+    player.addEventListener('play',()=>{for(const other of document.querySelectorAll('audio'))if(other!==player)other.pause();});
+    card.querySelector('.asr').textContent=row.asr_text;
+    const input=card.querySelector('textarea');input.value=row.human_text;
+    input.addEventListener('input',()=>{row.human_text=input.value;save();});
+    const checked=card.querySelector('.reviewed');checked.checked=row.reviewed;
+    checked.addEventListener('change',()=>{row.reviewed=checked.checked;save();refresh();});
+    card.querySelector('.copy').addEventListener('click',()=>{if(row.human_text.trim()&&!confirm('Thay nhãn bạn đã gõ bằng transcript ASR?'))return;row.human_text=row.asr_text;input.value=row.human_text;save();input.focus();});
+    container.append(card);
+  }
+  refresh();
+}
+try{const saved=localStorage.getItem(key);if(saved){rows=validateImport(JSON.parse(saved));message('Đã khôi phục nhãn lưu tạm. Hãy xuất JSON thường xuyên.');}else message('Điền nhãn rồi đánh dấu Đã nghe. Xuất JSON thường xuyên để giữ bản sao.');}
+catch(error){message('Không khôi phục được nhãn lưu tạm. Có thể nhập lại file JSON đã xuất.',true);}
+document.getElementById('export').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(snapshot(),null,2)+'\n'],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='asr_public150_labels_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  message('Đã yêu cầu tải file JSON. Kiểm tra thư mục Downloads để giữ bản nhãn.');
+});
+document.getElementById('import-button').addEventListener('click',()=>document.getElementById('import').click());
+document.getElementById('import').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{const imported=validateImport(JSON.parse(await file.text()));if(rows.some(row=>row.human_text||row.reviewed)&&!confirm('Thay nhãn hiện tại bằng file vừa chọn?'))return;rows=imported;save();render();}
+  catch(error){message('Không nhập được: '+error.message,true);}
+  finally{event.target.value='';}
+});
+document.getElementById('pending').addEventListener('change',refresh);
+render();
+</script>
+</html>

@@ -1,0 +1,70 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+train+public_test/
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Audio / Datasets / Competition files
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.jsonl
+*.zip
+*.tar.gz
+audio/
+train_environment/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Kaggle bundle build output
+kaggle/bundle/
+kaggle/data_bundle/
+kaggle/train_bundle/
+
+kaggle/caller_bundle/
+
+kaggle/logs/
+
+asr_model/
+
+kaggle/asr_transcript_bundle/
+
+kaggle/gipformer_val200_bundle/
