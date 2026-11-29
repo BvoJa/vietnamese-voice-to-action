@@ -1,16 +1,33 @@
-# Vietnamese Voice-to-Action Agent with ASR and LLMs
+# Vietnamese Voice-to-Action Agent
 
-End-to-end Vietnamese voice-to-action agent integrating **Gipformer ASR** and **Qwen3.5-4B** (LoRA) to execute multi-step user requests across **147 tools** and **46 applications**.
+Speak a Vietnamese command, get multi-step tool calls executed across **147 tools** and **46 simulated applications**. End-to-end pipeline integrating **Gipformer ASR** and **Qwen3.5-4B** (LoRA) with schema validation, cross-step reference resolution, and interactive clarification.
 
-## Key Features
-- **ASR Fine-Tuning**: Fine-tuned Gipformer ASR, reducing validation WER from **14.77% to 7.75%**.
-- **Structured Tool Calling**: Adapted Qwen3.5-4B with **LoRA** for structured JSON tool-call generation.
-- **Multi-Step Execution Engine**: Validates tool arguments against schemas, resolves cross-step references, and asks interactive clarification questions when parameters are missing.
+## Stack
+
+| Layer | Choice |
+|---|---|
+| ASR | Gipformer ASR (fine-tuned on Vietnamese speech) |
+| LLM | Qwen3.5-4B + LoRA for structured JSON tool-call generation |
+| Tool Catalog | 147 tools across 46 applications (`zaic_tools`) |
+| Execution Loop | Argument validation, cross-step reference resolution, interactive `ask` |
 
 ## Results
-- **Evaluation Score**: `64%` across `634` public-test requests (evaluating tool-call accuracy and final application states).
 
-## Quick Start
-```bash
-pytest -q src/tests
+| Metric | Value |
+|---|---|
+| ASR Validation WER | **14.77% → 7.75%** (after fine-tuning) |
+| Public-Test Evaluation Score | **64%** across 634 requests |
+
+- **Public-Test Score** evaluates both tool-call accuracy and final application states across multi-step requests.
+- **Validation WER** is measured on the held-out validation split before full-data submission training.
+
+## Layout
+
+```text
+src/lifemate/   asr, catalog, prompts, planner, caller, resolvers, runtime,
+                scoring, sft, validation, cli
+zaic_tools/     46 simulated app modules, executor, schema validation
+scripts/        dataset builders, Kaggle runners, evaluation, submission merge
+docs/           SFT data mix plan, SWCE, CodeAct notes
+src/tests/      unit and pipeline tests
 ```
