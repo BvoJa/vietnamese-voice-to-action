@@ -1,12 +1,12 @@
 # Vietnamese Voice-to-Action Agent
 
+Speak a Vietnamese command, get multi-step tool calls executed across **147 tools** and **46 simulated applications**. End-to-end pipeline integrating **Gipformer ASR** and **Qwen3.5-4B** (LoRA) with schema validation, cross-step reference resolution, and interactive clarification.
+
 ## Demo
 
 Live demo: https://vietnamese-voice-to-action.vercel.app
 
 ![Demo](assets/demo.png)
-
-Speak a Vietnamese command, get multi-step tool calls executed across **147 tools** and **46 simulated applications**. End-to-end pipeline integrating **Gipformer ASR** and **Qwen3.5-4B** (LoRA) with schema validation, cross-step reference resolution, and interactive clarification.
 
 ## Stack
 
