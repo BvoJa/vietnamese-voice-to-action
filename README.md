@@ -31,3 +31,9 @@ scripts/        dataset builders, Kaggle runners, evaluation, submission merge
 docs/           SFT data mix plan, SWCE, CodeAct notes
 src/tests/      unit and pipeline tests
 ```
+
+## Demo
+
+Live demo: https://vietnamese-voice-to-action.vercel.app
+
+![Demo](assets/demo.png)
